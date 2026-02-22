@@ -1,33 +1,31 @@
-from flask import Flask #creates web server
-from flask_cors import CORS #react - flask communication 
+import sys
+import os
+from dotenv import load_dotenv
 
-# Import Blueprints
-from routes.user_routes import user_bp #route seperation
-from routes.scholarship_routes import scholarship_bp #route seperation
-from routes.eligibility_routes import eligibility_bp #route seperation
+load_dotenv() 
 
-def create_app():
-    app = Flask(__name__)
-    CORS(app, origins=["http://localhost:3000"])
-    app.secret_key = "super-secret-key"
+# Add project root to path so all modules (llm_service, db, middleware) resolve correctly
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-    @app.route("/")
-    def home():
-        return {
-    "status": "success",
-    "message": "Integration remains"
-}
-        
-    #keeps routes orgamnised , REST API STYLE
-    app.register_blueprint(user_bp, url_prefix="/api/users") #handles users
-    app.register_blueprint(scholarship_bp, url_prefix="/api/scholarships") #handles scholarships
-    app.register_blueprint(eligibility_bp, url_prefix="/api/eligibility") #handles eligibility 
+from flask import Flask
+from flask_cors import CORS
+from routes.auth import auth_bp
+from routes.scholarships import scholarships_bp
+from routes.eligibility import eligibility_bp
+from routes.admin import admin_bp
+from config import Config
 
-    return app
+print("KEY:", os.getenv("MEGALLM_API_KEY"))  # 👈 PASTE HERE
 
+app = Flask(__name__)
+app.config.from_object(Config)
+CORS(app, resources={r"/api/*": {"origins": "*"}})
 
-
-app = create_app()
+# Register blueprints
+app.register_blueprint(auth_bp, url_prefix="/api/auth")
+app.register_blueprint(scholarships_bp, url_prefix="/api/scholarships")
+app.register_blueprint(eligibility_bp, url_prefix="/api/eligibility")
+app.register_blueprint(admin_bp, url_prefix="/api/admin")
 
 if __name__ == "__main__":
-    app.run(debug=True, port=5000)
+    app.run(debug=True, host="0.0.0.0", port=8080)
